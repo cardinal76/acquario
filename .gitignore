@@ -3,4 +3,5 @@ node_modules/
 dist/
 .angular/
 .env
+.env.prod
 .idea/

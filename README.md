@@ -70,10 +70,17 @@ sostituiscono un veterinario o il foglietto dei prodotti.
 
 ## Metterla in linea
 
-`backend` e `frontend` hanno il loro `Dockerfile`. L'immagine del frontend serve
-l'app e inoltra `/api` al backend; gli indirizzi si danno all'avvio, senza
-ricostruire: `BACKEND_URL`, `KEYCLOAK_URL`, `KEYCLOAK_REALM`,
-`KEYCLOAK_CLIENT_ID`. Il backend vuole `MONGODB_URI`, `KEYCLOAK_ISSUER`,
-`KEYCLOAK_JWKS_URI`, `KEYCLOAK_CLIENT_ID`. Per installarla sul telefono serve
-HTTPS. Il realm in `keycloak/` ha un utente dimostrativo: è solo per lo
-sviluppo.
+Il login di produzione è **UtentID** (`auth.utentid.it`). Il realm in `keycloak/`
+serve solo per lo sviluppo.
+
+1. Nel portale di UtentID, sezione **Applicazioni**, **Nuova applicazione**:
+   tipo «Single-page app» (niente secret), client id `acquario-frontend`, URL
+   principale `https://<dominio>/`, redirect URI `https://<dominio>/*`.
+2. Sul server si copia `.env.prod.example` in `.env.prod` e si compila.
+3. `docker compose -p acquario -f docker-compose.prod.yml --env-file .env.prod up -d --build`
+4. Il reverse proxy manda il dominio, in HTTPS, a `acquario-frontend:80`. Senza
+   HTTPS l'app non si installa sul telefono e il login non parte.
+
+In UtentID gli utenti non si registrano da soli: li invita l'amministratore dal
+portale. I dati di ognuno sono legati al suo utente in quella società: cambiando
+società o Keycloak, gli acquari già inseriti non si vedono più.
