@@ -75,10 +75,10 @@ serve solo per lo sviluppo.
 
 1. Nel portale di UtentID, sezione **Applicazioni**, **Nuova applicazione**:
    tipo «Single-page app» (niente secret), client id `acquario-frontend`, URL
-   principale `https://<dominio>/`, redirect URI `https://<dominio>/*`.
+   principale `https://acquariofast.it/`, redirect URI `https://acquariofast.it/*`.
 2. Sul server si copia `.env.prod.example` in `.env.prod` e si compila.
 3. `docker compose -p acquario -f docker-compose.prod.yml --env-file .env.prod up -d --build`
-4. Il reverse proxy manda il dominio, in HTTPS, a `acquario-frontend:80`. Senza
+4. Il reverse proxy manda `acquariofast.it`, in HTTPS, a `acquario-frontend:80`. Senza
    HTTPS l'app non si installa sul telefono e il login non parte.
 
 In UtentID gli utenti non si registrano da soli: li invita l'amministratore dal
