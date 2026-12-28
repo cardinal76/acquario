@@ -1,0 +1,194 @@
+:root {
+  --ion-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ion-color-primary: #0b5d66;
+  --ion-color-primary-rgb: 11, 93, 102;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #0a525a;
+  --ion-color-primary-tint: #236d75;
+
+  --superficie: #ffffff;
+  --bordo: #d7e2e0;
+  --testo-2: #51625f;
+  --fascia: rgb(11 93 102 / 12%);
+  /* Stati: sempre insieme a icona e parola, mai il colore da solo. */
+  --buono: #1b7340;
+  --buono-fondo: #e3f3e8;
+  --attento: #8a5300;
+  --attento-fondo: #fdf0d8;
+  --grave: #b3261e;
+  --grave-fondo: #fce8e6;
+  --neutro: #51625f;
+  --neutro-fondo: #e6eceb;
+
+  --ion-background-color: #f3f7f6;
+  --ion-background-color-rgb: 243, 247, 246;
+  --ion-text-color: #14211f;
+  --ion-text-color-rgb: 20, 33, 31;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ion-color-primary: #6fc6cc;
+    --ion-color-primary-rgb: 111, 198, 204;
+    --ion-color-primary-contrast: #06282c;
+    --ion-color-primary-contrast-rgb: 6, 40, 44;
+    --ion-color-primary-shade: #62aeb4;
+    --ion-color-primary-tint: #7dccd1;
+
+    --superficie: #17211f;
+    --bordo: #2e3c39;
+    --testo-2: #a5b6b2;
+    --fascia: rgb(111 198 204 / 16%);
+    --buono: #7fd49b;
+    --buono-fondo: #14321f;
+    --attento: #f3bd62;
+    --attento-fondo: #3a2a0c;
+    --grave: #ff9c93;
+    --grave-fondo: #431a17;
+    --neutro: #a5b6b2;
+    --neutro-fondo: #26322f;
+  }
+
+  :root.ios,
+  :root.md,
+  :root {
+    --ion-background-color: #0e1615;
+    --ion-background-color-rgb: 14, 22, 21;
+    --ion-text-color: #e8f0ee;
+    --ion-text-color-rgb: 232, 240, 238;
+    --ion-item-background: #17211f;
+    --ion-toolbar-background: #0e1615;
+    --ion-tab-bar-background: #17211f;
+  }
+}
+
+.colonna {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 16px 32px;
+}
+
+.riquadro {
+  background: var(--superficie);
+  border: 1px solid var(--bordo);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 0 0 12px;
+}
+
+.colonna h2 {
+  font-size: 1.1rem;
+  font-weight: 650;
+  margin: 24px 0 10px;
+}
+
+.colonna h3 {
+  font-size: 1rem;
+  font-weight: 650;
+  margin: 0;
+}
+
+.secondario {
+  color: var(--testo-2);
+  font-size: 0.875rem;
+}
+
+.stato {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--neutro);
+  background: var(--neutro-fondo);
+
+  &.OK,
+  &.ADATTA {
+    color: var(--buono);
+    background: var(--buono-fondo);
+  }
+
+  &.ATTENZIONE,
+  &.AL_LIMITE {
+    color: var(--attento);
+    background: var(--attento-fondo);
+  }
+
+  &.PERICOLO,
+  &.NON_ADATTA {
+    color: var(--grave);
+    background: var(--grave-fondo);
+  }
+}
+
+.errore {
+  color: var(--grave);
+  background: var(--grave-fondo);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+}
+
+.testata {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* I moduli: campi veri, larghi e facili da toccare con le mani bagnate. */
+.campo {
+  display: block;
+  margin: 0 0 14px;
+
+  > span {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 550;
+    margin-bottom: 4px;
+  }
+}
+
+.campo input,
+.campo select,
+.campo textarea,
+.estremi input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--bordo);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: inherit;
+  /* Sotto i 16px iPhone ingrandisce la pagina a ogni tocco. */
+  font: inherit;
+  font-size: 1rem;
+}
+
+.campo :is(input, select, textarea):focus-visible,
+.estremi input:focus-visible {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: 1px;
+}
+
+.griglia {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0 14px;
+  align-items: end;
+}
+
+.vuoto {
+  text-align: center;
+  padding: 48px 16px;
+
+  p {
+    color: var(--testo-2);
+    margin: 0 auto 20px;
+    max-width: 36ch;
+  }
+}

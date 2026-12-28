@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: acquario-api
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/acquario}
+      auto-index-creation: true
+  servlet:
+    multipart:
+      max-file-size: 1MB
+      max-request-size: 1MB
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  port: ${PORT:3000}
+
+acquario:
+  keycloak:
+    # L'indirizzo scritto nei token, cioe' quello pubblico.
+    issuer: ${KEYCLOAK_ISSUER:http://localhost:8085/realms/acquario}
+    # Da dove leggere le chiavi: in Docker, la rete interna.
+    jwks-uri: ${KEYCLOAK_JWKS_URI:http://localhost:8085/realms/acquario/protocol/openid-connect/certs}
+    client-id: ${KEYCLOAK_CLIENT_ID:acquario-frontend}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

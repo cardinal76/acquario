@@ -1,0 +1,175 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/acquari" text="Acquari" /></ion-buttons>
+    <ion-title>{{ acquario()?.nome ?? 'Acquario' }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button [routerLink]="['/acquari', id(), 'modifica']">Modifica</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-segment [value]="vista()" (ionChange)="vista.set($any($event.detail.value))">
+      <ion-segment-button value="acqua"><ion-label>Acqua</ion-label></ion-segment-button>
+      <ion-segment-button value="pesci"><ion-label>Pesci</ion-label></ion-segment-button>
+      <ion-segment-button value="storico"><ion-label>Storico</ion-label></ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="colonna">
+    @if (errore()) {
+      <p class="errore" role="alert">{{ errore() }}</p>
+    }
+    @if (valutazione(); as v) {
+      @switch (vista()) {
+        @case ('acqua') {
+          @if (!v.parametri.length) {
+            <div class="vuoto">
+              <h2>Inserisci la prima misura</h2>
+              <p>Scrivi i valori dei test che hai fatto. Anche solo alcuni: gli altri li aggiungi quando vuoi.</p>
+            </div>
+          } @else {
+            @for (testo of v.incompatibilita; track testo) {
+              <p class="errore"><strong>Pesci incompatibili.</strong> {{ testo }}</p>
+            }
+
+            @if (v.correzioni.length) {
+              <h2>Cosa fare</h2>
+              @if (v.correzioni.length > 1) {
+                <p class="secondario guida">Vai in quest'ordine, una correzione alla volta, e rimisura prima della successiva. Un cambio d'acqua vale per tutte quelle che lo chiedono.</p>
+              }
+              @for (c of v.correzioni; track c.parametro; let prima = $first) {
+                <details class="riquadro correzione" [open]="prima">
+                  <summary>
+                    <h3>{{ c.titolo }}</h3>
+                    @if (c.urgente) {
+                      <span class="stato PERICOLO">Subito</span>
+                    }
+                  </summary>
+                  <p>{{ c.perche }}</p>
+                  <ol>
+                    @for (passo of c.passi; track passo) {
+                      <li>{{ passo }}</li>
+                    }
+                  </ol>
+                  @for (a of c.avvertenze; track a) {
+                    <p class="avvertenza">{{ a }}</p>
+                  }
+                </details>
+              }
+            }
+
+            <h2>Valori</h2>
+            <ul class="riquadro valori">
+              @for (s of v.parametri; track s.parametro) {
+                <li>
+                  <span class="testata">
+                    <span>
+                      <span class="nome">{{ nome(s.parametro) }}</span>
+                      <strong>{{ valore(s.parametro, s.valore) }}</strong>
+                    </span>
+                    <app-stato [stato]="s.scaduto ? 'IGNOTO' : s.livello" />
+                  </span>
+                  <span class="secondario">
+                    @if (s.scaduto || s.livello !== 'OK' || !s.obiettivo) {
+                      {{ s.messaggio }}.
+                    } @else {
+                      Buono: {{ testoIntervallo(s.obiettivo, parametro(s.parametro)?.unita) }}.
+                    }
+                    Misurato il {{ s.data | date: 'd MMMM' }}
+                  </span>
+                </li>
+              }
+              @if (v.co2 != null) {
+                <li>
+                  <span class="nome">CO₂ stimata</span> <strong>{{ numero(v.co2, 0) }} mg/l</strong>
+                  <span class="secondario">
+                    Calcolata da pH e KH. {{ v.co2 > 30 ? 'Oltre 30 mg/l i pesci respirano male: riduci la CO₂ e aumenta l\'aerazione.' : 'Con le piante l\'ideale è fra 15 e 30.' }}
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        }
+
+        @case ('pesci') {
+          @for (g of gruppi(); track g.titolo) {
+            <h2>{{ g.titolo }}</h2>
+            @for (p of g.pesci; track p.specieId) {
+              <div class="riquadro">
+                <div class="testata">
+                  <h3>{{ p.nome }}{{ p.quantita ? ' (' + p.quantita + ')' : '' }}</h3>
+                  <app-stato [stato]="p.esito" />
+                </div>
+                @if (p.nomeScientifico) {
+                  <em class="secondario">{{ p.nomeScientifico }}</em>
+                }
+                <ul class="motivi">
+                  @for (m of p.motivi; track m) {
+                    <li>{{ m }}</li>
+                  }
+                  @if (p.mancanti.length) {
+                    <li>Da misurare: {{ elenco(p.mancanti) }}</li>
+                  }
+                  @for (a of p.avvisiVasca; track a) {
+                    <li>{{ a }}</li>
+                  }
+                </ul>
+              </div>
+            }
+          } @empty {
+            <div class="vuoto">
+              <h2>Carica i tuoi pesci</h2>
+              <p>Aggiungili uno alla volta o da un file: qui vedrai se quest'acqua va bene per loro.</p>
+              <ion-button routerLink="/pesci">Vai ai pesci</ion-button>
+            </div>
+          }
+        }
+
+        @case ('storico') {
+          @if (nelGrafico(); as p) {
+            <label class="campo">
+              <span>Parametro</span>
+              <select [ngModel]="p.codice" (ngModelChange)="scelta.set($event)">
+                @for (o of misurati(); track o.codice) {
+                  <option [value]="o.codice">{{ o.etichetta }}</option>
+                }
+              </select>
+            </label>
+            <div class="riquadro">
+              <app-grafico [nome]="p.etichetta" [unita]="p.unita" [punti]="punti()" [fascia]="fascia()" />
+            </div>
+            <h2>Tutte le misure</h2>
+            @for (m of misure(); track m.id) {
+              <div class="riquadro">
+                <div class="testata">
+                  <h3>{{ m.data | date: 'd MMMM y, HH:mm' }}</h3>
+                  <ion-button fill="clear" size="small" color="medium" (click)="elimina(m)">Elimina</ion-button>
+                </div>
+                <p class="righe">{{ righe(m) }}</p>
+                @if (m.note) {
+                  <p class="secondario righe">{{ m.note }}</p>
+                }
+              </div>
+            }
+          } @else {
+            <div class="vuoto">
+              <h2>Ancora nessuna misura</h2>
+              <p>Dopo la prima vedrai qui l'andamento di ogni valore.</p>
+            </div>
+          }
+        }
+      }
+    } @else if (!errore()) {
+      <div class="vuoto"><ion-spinner aria-label="Caricamento" /></div>
+    }
+  </div>
+</ion-content>
+
+<ion-footer>
+  <ion-toolbar>
+    <div class="azione">
+      <ion-button expand="block" [routerLink]="['/acquari', id(), 'misura']">Nuova misura</ion-button>
+    </div>
+  </ion-toolbar>
+</ion-footer>

@@ -1,0 +1,10 @@
+﻿nome;nome_scientifico;acqua;temperatura_min;temperatura_max;ph_min;ph_max;gh_min;gh_max;kh_min;kh_max;salinita_min;salinita_max;nitrati_max;litri_min;gruppo_min;note
+Neon;Paracheirodon innesi;dolce;20;26;5;7,5;1;12;;;;;;60;8;
+Cardinale;Paracheirodon axelrodi;dolce;23;28;4,5;7;1;8;;;;;;60;8;
+Guppy;Poecilia reticulata;dolce;20;28;7;8,5;8;25;;;;;;50;4;Più femmine che maschi
+Betta;Betta splendens;dolce;24;28;6;7,5;1;15;;;;;;20;1;Un solo maschio per vasca
+Corydoras bronzeo;Corydoras aeneus;dolce;22;26;6;7,5;2;15;;;;;;80;6;Vuole fondo di sabbia
+Scalare;Pterophyllum scalare;dolce;24;29;6;7,5;2;12;;;;;;200;1;
+Discus;Symphysodon aequifasciatus;dolce;28;31;5;7;1;8;;;;;20;300;5;
+Rasbora arlecchino;Trigonostigma heteromorpha;dolce;22;27;5,5;7,5;1;12;;;;;;60;8;
+Pesce pagliaccio;Amphiprion ocellaris;marino;24;27;8;8,4;;;;;33;36;20;100;1;

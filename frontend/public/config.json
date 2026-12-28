@@ -1,0 +1,7 @@
+{
+  "keycloak": {
+    "url": "http://localhost:8085",
+    "realm": "acquario",
+    "clientId": "acquario-frontend"
+  }
+}
