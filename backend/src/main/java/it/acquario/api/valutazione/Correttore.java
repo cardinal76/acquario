@@ -22,6 +22,8 @@ final class Correttore {
     private static final double CAMBIO_URGENTE = 0.50;
     /** Con l'osmosi cambiano anche KH e pH: a piccoli passi. */
     private static final double CAMBIO_OSMOSI = 0.20;
+    /** Fin dove abbassare il KH quando e' lui a tenere alto il pH. */
+    private static final double KH_STABILE = 4;
     private static final double CAMBIO_SALINITA = 0.10;
 
     private final Acquario acquario;
@@ -238,9 +240,13 @@ final class Correttore {
             if (kh == null) {
                 passi.add("Misura il KH: se è alto, il pH non scende finché non si abbassa quello.");
             } else if (kh > 6) {
+                double arrivo = khDaRaggiungere();
                 passi.add(
-                        "Il KH è %s e tiene su il pH: abbassalo con cambi del 20%% (%s) di acqua d'osmosi, uno alla settimana, misurando ogni volta."
-                                .formatted(Parametro.KH.conUnita(kh), litri(CAMBIO_OSMOSI)));
+                        "Il KH è %s e tiene su il pH: abbassalo fino a %s, poi fermati."
+                                .formatted(
+                                        Parametro.KH.conUnita(kh),
+                                        Parametro.KH.conUnita(arrivo)));
+                osmosiVerso(Parametro.KH, kh, arrivo, passi, avvertenze);
             }
             if (kh != null && kh < 4) {
                 avvertenze.add("Il KH è basso: aggiungi poco alla volta e rimisura, perché il pH può crollare.");
@@ -330,23 +336,8 @@ final class Correttore {
             passi.add("Sospendi i prodotti che alzano il KH e lascia che scenda da solo, poi rimisura fra qualche giorno.");
             passi.add("Se non scende, fai cambi del 10%% (%s) con acqua marina dal KH più basso.".formatted(litri(0.10)));
         } else {
-            Chimica.Cambio cambio =
-                    Chimica.cambio(valore, obiettivo.max(), 0, CAMBIO_OSMOSI);
-            passi.add(
-                    cambio == null
-                            ? "Cambia il 20%% dell'acqua (%s) con acqua d'osmosi, una volta alla settimana."
-                                    .formatted(litri(CAMBIO_OSMOSI))
-                            : testoCambio(cambio, "acqua d'osmosi", "uno alla settimana"));
-            Double nuova = acquario.acquaCambi().get(parametro);
-            if (nuova != null && nuova > obiettivo.max()) {
-                passi.add(
-                        "La tua acqua per i cambi ha %s: da sola lo farà risalire. Da ora in poi mescolala con circa il %d%% di osmosi."
-                                .formatted(
-                                        parametro.conUnita(nuova),
-                                        (int) Math.ceil((1 - obiettivo.max() / nuova) * 100 - 1e-9)));
-            }
+            osmosiVerso(parametro, valore, obiettivo.max(), passi, avvertenze);
             passi.add("Togli rocce e ghiaia calcaree: se una goccia di aceto le fa frizzare, alzano la durezza.");
-            avvertenze.add("L'osmosi abbassa insieme GH, KH e conducibilità, e con il KH può scendere il pH: rimisura prima di ogni cambio.");
         }
         return new Correzione(
                 parametro,
@@ -361,6 +352,54 @@ final class Correttore {
                         : "L'acqua è troppo dura per i pesci di questa vasca.",
                 passi,
                 avvertenze);
+    }
+
+    /** Un KH che tiene fermo il pH, senza uscire da quello che vogliono i pesci. */
+    private double khDaRaggiungere() {
+        Intervallo pesci = obiettivi.get(Parametro.KH);
+        double arrivo = KH_STABILE;
+        if (pesci != null && pesci.min() != null) {
+            arrivo = Math.max(arrivo, pesci.min());
+        }
+        if (pesci != null && pesci.max() != null) {
+            arrivo = Math.min(arrivo, pesci.max());
+        }
+        return arrivo;
+    }
+
+    /** I cambi con osmosi e la miscela da usare dopo, perche' il valore non risalga. */
+    private void osmosiVerso(
+            Parametro parametro,
+            double valore,
+            double arrivo,
+            List<String> passi,
+            List<String> avvertenze) {
+        Chimica.Cambio cambio = Chimica.cambio(valore, arrivo, 0, CAMBIO_OSMOSI);
+        passi.add(
+                cambio == null
+                        ? "Cambia il 20%% dell'acqua (%s) con acqua d'osmosi, una volta alla settimana."
+                                .formatted(litri(CAMBIO_OSMOSI))
+                        : testoCambio(cambio, "acqua d'osmosi", "uno alla settimana"));
+        Double nuova = acquario.acquaCambi().get(parametro);
+        if (nuova == null) {
+            passi.add(
+                    "Dopo non tornare alla sola acqua di rubinetto, o il valore risale. Misura il suo %s e scrivilo nei dati dell'acquario: l'app calcola quanta osmosi mescolare."
+                            .formatted(parametro.etichetta()));
+        } else if (nuova > arrivo) {
+            int osmosi = (int) Math.ceil((1 - arrivo / nuova) * 100 - 1e-9);
+            passi.add(
+                    "La tua acqua per i cambi ha %s: da sola lo farà risalire. Da ora in poi mescola circa il %d%% di osmosi e il %d%% di quella."
+                            .formatted(parametro.conUnita(nuova), osmosi, 100 - osmosi));
+        }
+        avvertenze.add(
+                "L'osmosi abbassa insieme GH, KH e conducibilità, e con il KH scende anche il pH: rimisura prima di ogni cambio.");
+        if (parametro == Parametro.KH) {
+            avvertenze.add(
+                    "Se il GH scende troppo per i tuoi pesci, rialzalo con sali \"GH+\", non \"GH/KH+\".");
+        }
+        if (parametro != Parametro.KH || arrivo >= 3) {
+            avvertenze.add("Non far scendere il KH sotto 3: il pH può crollare.");
+        }
     }
 
     private Correzione salinita(double valore, Intervallo obiettivo, boolean bassa) {
