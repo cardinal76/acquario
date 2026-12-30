@@ -1,0 +1,70 @@
+# Produzione, con il login su UtentID.
+#
+#     docker compose -p acquario -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#
+# Nessuna porta pubblicata: il reverse proxy del server (che fa anche HTTPS)
+# raggiunge "acquario-frontend:80" sulla rete RETE_PROXY. I servizi hanno il
+# prefisso "acquario-" perche' su una rete condivisa un nome come "backend"
+# risponderebbe insieme a quello di un'altra app.
+services:
+  acquario-mongo:
+    image: mongo:7
+    restart: unless-stopped
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:?}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?}
+    volumes: ["mongo-dati:/data/db"]
+    networks: [interna]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  acquario-backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      MONGODB_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@acquario-mongo:27017/acquario?authSource=admin
+      KEYCLOAK_ISSUER: ${UTENTID_URL:?}/realms/${UTENTID_SOCIETA:?}
+      KEYCLOAK_JWKS_URI: ${UTENTID_URL}/realms/${UTENTID_SOCIETA}/protocol/openid-connect/certs
+      KEYCLOAK_CLIENT_ID: ${UTENTID_CLIENT_ID:?}
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
+    # "uscita" serve per leggere le chiavi di UtentID: "interna" non va su Internet.
+    networks: [interna, uscita]
+    mem_limit: 448m
+    depends_on:
+      acquario-mongo: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:3000/actuator/health | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  acquario-frontend:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://acquario-backend:3000
+      KEYCLOAK_URL: ${UTENTID_URL}
+      KEYCLOAK_REALM: ${UTENTID_SOCIETA}
+      KEYCLOAK_CLIENT_ID: ${UTENTID_CLIENT_ID}
+    networks: [interna, proxy]
+    mem_limit: 64m
+    depends_on:
+      acquario-backend: { condition: service_healthy }
+
+networks:
+  interna:
+    internal: true
+  uscita:
+  proxy:
+    external: true
+    name: ${RETE_PROXY:?}
+
+volumes:
+  mongo-dati:

@@ -105,6 +105,29 @@ class ValutatoreTest {
     }
 
     @Test
+    void ilKhAltoSiAbbassaConOsmosiEPoiConLaMiscela() {
+        Specie dolce = specie("dolce", Map.of(PH, i(5.5, 7)), null, null);
+        Map<Parametro, Double> valori = Map.of(PH, 7.8, KH, 10.0);
+        // Da 10 a 4 con cambi del 20%: 8 - 6,4 - 5,1 - 4,1 - 3,3, quindi cinque.
+        Correzione ph =
+                correzione(valuta(vasca(100, Map.of(KH, 12.0), dolce), List.of(dolce), valori), PH);
+        assertThat(ph.passi()).anyMatch(p -> p.contains("fino a 4 °dKH"));
+        assertThat(ph.passi()).anyMatch(p -> p.contains("5 cambi del 20% (20 litri"));
+        assertThat(ph.passi()).anyMatch(p -> p.contains("67% di osmosi e il 33%"));
+        assertThat(ph.avvertenze()).anyMatch(a -> a.contains("GH+")).anyMatch(a -> a.contains("sotto 3"));
+
+        // Senza i valori del rubinetto la miscela non si inventa: si chiede di misurarla.
+        ph = correzione(valuta(vasca(100, Map.of(), dolce), List.of(dolce), valori), PH);
+        assertThat(ph.passi()).anyMatch(p -> p.contains("Misura il suo KH"));
+
+        // Chi vuole un KH piu' basso di 3 non deve leggere due consigli opposti.
+        Specie tenero = specie("tenero", Map.of(KH, i(0, 2)), null, null);
+        Correzione kh =
+                correzione(valuta(vasca(100, Map.of(), tenero), List.of(tenero), Map.of(KH, 6.0)), KH);
+        assertThat(kh.avvertenze()).noneMatch(a -> a.contains("sotto 3"));
+    }
+
+    @Test
     void iCambiPerINitratiTengonoContoDellAcquaNuova() {
         // Da 40 a 25 con acqua a zero: 37,5%, oltre il 30%, quindi due cambi.
         assertThat(Chimica.cambio(40, 25, 0, 0.3)).isEqualTo(new Chimica.Cambio(2, 0.3));
